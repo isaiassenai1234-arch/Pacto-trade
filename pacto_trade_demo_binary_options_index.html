@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>PactoTrade — Demo de Trading (educacional)</title>
+<link rel="icon" href="data:,"><style>
+:root{--bg:#050505;--panel:#0d0d0d;--gold:#d4af37;--muted:#bdbdbd;--red:#ff4d4f;--green:#39c16a}
+*{box-sizing:border-box;font-family:Inter,system-ui,Arial}
+body{margin:0;background:linear-gradient(180deg,var(--bg),#000);color:#fff}
+.container{max-width:1200px;margin:18px auto;padding:18px}
+.header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.logo{display:flex;align-items:center;gap:12px}
+.logo .mark{width:56px;height:56px;border-radius:10px;background:linear-gradient(135deg,var(--gold),#b38624);display:flex;align-items:center;justify-content:center;color:#080808;font-weight:800}
+.btn{background:linear-gradient(180deg,var(--gold),#b38624);color:#080;border-radius:10px;padding:10px 14px;text-decoration:none;font-weight:700}
+.grid{display:grid;grid-template-columns:1fr 380px;gap:16px;margin-top:16px}
+.card{background:var(--panel);padding:14px;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,0.6)}
+.chart-wrap{height:360px;display:flex;flex-direction:column;gap:8px}
+#chart{flex:1;border-radius:8px;background:linear-gradient(180deg,rgba(255,255,255,0.01),transparent)}
+.tickers{display:flex;gap:8px;margin-top:8px}
+.ticker{padding:8px 10px;border-radius:8px;background:rgba(255,255,255,0.02);min-width:120px}
+.trade-panel{display:flex;flex-direction:column;gap:8px}
+.trade-buttons{display:flex;gap:8px}
+.call{background:linear-gradient(180deg,var(--green),#14a75c);border:none;padding:12px;border-radius:10px;flex:1;font-weight:800}
+.put{background:linear-gradient(180deg,var(--red),#c9302c);border:none;padding:12px;border-radius:10px;flex:1;font-weight:800}
+.table{width:100%;border-collapse:collapse;margin-top:8px}
+.table th,.table td{padding:8px;border-bottom:1px solid rgba(255,255,255,0.04);text-align:left}
+.form-row{display:flex;gap:8px}
+input,select,textarea{width:100%;padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.06);background:transparent;color:#fff}
+footer{margin:20px 0 60px;text-align:center;color:var(--muted)}
+.notice{font-size:13px;color:#f3b54a;padding:10px;border-radius:8px;background:rgba(212,175,55,0.06)}
+@media(max-width:980px){.grid{grid-template-columns:1fr} .header{flex-direction:column;align-items:flex-start}}
+</style>
+</head>
+<body>
+<div class="container">
+  <header class="header">
+    <div class="logo">
+      <div class="mark">PT</div>
+      <div>
+        <div style="font-weight:800;font-size:18px">PactoTrade — Demo Educacional</div>
+        <div style="color:var(--muted);font-size:13px">Tema: preto com gráficos vermelhos e verdes</div>
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center">
+      <a class="btn" href="#cadastro">Cadastre-se</a>
+      <a class="btn" href="#contato" style="background:transparent;border:1px solid rgba(212,175,55,0.14);color:var(--gold)">Fale Conosco</a>
+    </div>
+  </header>
+
+  <main class="grid">
+    <section>
+      <div class="card chart-wrap">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div>
+            <strong id="pairTitle">BTC/USDT — Simulado</strong>
+            <div style="color:var(--muted);font-size:13px">Atualização em tempo real (simulada) — para fins educacionais</div>
+          </div>
+          <div style="text-align:right">
+            <div style="font-weight:800" id="priceTag">0.00</div>
+            <div style="color:var(--muted);font-size:13px" id="timeTag">—</div>
+          </div>
+        </div>
+        <canvas id="chart"></canvas>
+        <div class="tickers" id="tickers">
+          <!-- tickers populated by JS -->
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:12px">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <strong>Painel de Operações (SIMULADO)</strong>
+          <div style="color:var(--muted);font-size:13px">Saldo de demonstração: R$ <span id="saldo">1000.00</span></div>
+        </div>
+        <div style="margin-top:8px" class="trade-panel">
+          <label>Ativo</label>
+          <select id="assetSelect"><option value="BTC">BTC/USDT</option><option value="ETH">ETH/USDT</option><option value="XRP">XRP/USDT</option></select>
+          <div class="form-row">
+            <div style="flex:1">
+              <label>Investimento (R$)</label>
+              <input id="stake" type="number" value="10">
+            </div>
+            <div style="width:180px">
+              <label>Expiração (segundos)</label>
+              <input id="expiry" type="number" value="30">
+            </div>
+          </div>
+          <div class="trade-buttons">
+            <button class="call" onclick="placeTrade('call')">CALL (Alta)</button>
+            <button class="put" onclick="placeTrade('put')">PUT (Baixa)</button>
+          </div>
+          <div style="color:var(--muted);font-size:13px;margin-top:8px">Essas operações são simuladas — não envolvem dinheiro real.</div>
+        </div>
+
+        <div style="margin-top:12px">
+          <strong>Histórico de Trades</strong>
+          <table class="table" id="tradesTable">
+            <thead><tr><th>Par</th><th>Tipo</th><th>Invest.</th><th>Resultado</th><th>Hora</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:12px">
+        <strong>Boletim Diário do Mercado (simulado)</strong>
+        <div style="margin-top:8px;color:var(--muted)" id="marketNews">
+          <!-- notícias simuladas -->
+        </div>
+      </div>
+    </section>
+
+    <aside>
+      <div class="card">
+        <strong>Registrar / Perfil</strong>
+        <form id="regForm" onsubmit="event.preventDefault();saveProfile()">
+          <label>Nome completo</label>
+          <input id="name" required>
+          <label>Email</label>
+          <input id="email" type="email" required>
+          <label>Telefone / WhatsApp</label>
+          <input id="phone">
+          <label>Senha (simulada)</label>
+          <input id="password" type="password">
+          <div style="margin-top:8px;display:flex;gap:8px">
+            <button class="btn" type="submit">Salvar perfil</button>
+            <button class="btn" type="button" style="background:transparent;color:var(--gold)" onclick="loadProfile()">Carregar</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card" style="margin-top:12px">
+        <strong>Contato</strong>
+        <p style="color:var(--muted);font-size:13px">Fale conosco pelo WhatsApp: <a style="color:var(--gold)" href="https://wa.me/5511913289565" target="_blank">(11) 91328-9565</a></p>
+        <label>Mensagem</label>
+        <textarea id="msg" rows="4"></textarea>
+        <div style="margin-top:8px;display:flex;gap:8px"><button class="btn" onclick="sendMsg()">Enviar</button></div>
+      </div>
+
+      <div class="card" style="margin-top:12px">
+        <strong>Aviso Importante</strong>
+        <div style="margin-top:8px;color:var(--muted);font-size:13px">
+          Este site é uma <strong>DEMO EDUCATIVA</strong>. Binary options e plataformas de trading podem ser arriscadas e são reguladas em vários países. Não oferecemos serviços de negociação real aqui. Para operar com dinheiro real, utilize apenas plataformas licenciadas e reguladas e cumpra todas as regras legais e de KYC.
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <footer>
+    © <span id="year"></span> PactoTrade — Demo educacional • Dados e operações simuladas
+  </footer>
+</div>
+
+<script>
+// --- Helper: localStorage keys
+const LS_TRADES = 'pactotrade:trades';
+const LS_PROFILE = 'pactotrade:profile';
+const LS_SALDO = 'pactotrade:saldo';
+
+// Initial demo balance
+if(!localStorage.getItem(LS_SALDO)) localStorage.setItem(LS_SALDO, (1000).toFixed(2));
+
+// Canvas chart (simple candlesticks, simulated)
+const canvas = document.getElementById('chart');
+const ctx = canvas.getContext('2d');
+function resize(){canvas.width = canvas.clientWidth; canvas.height = canvas.clientHeight;}
+window.addEventListener('resize', ()=>{resize(); draw();});
+resize();
+
+let candles = []; // each: {o,h,l,c,t}
+let lastPrice = 60000; // start BTC price simulated
+let pair='BTC';
+
+function randomWalk(){
+  const vol = lastPrice * (Math.random()*0.002 - 0.001); // small noise
+  const open = lastPrice;
+  const close = Math.max(0.1, lastPrice + vol);
+  const high = Math.max(open, close) + Math.abs(vol)*Math.random();
+  const low = Math.min(open, close) - Math.abs(vol)*Math.random();
+  const t = Date.now();
+  const candle = {o:open,h:high,l:low,c:close,t};
+  candles.push(candle);
+  if(candles.length>60) candles.shift();
+  lastPrice = close;
+}
+
+function draw(){
+  const w = canvas.width, h = canvas.height;
+  ctx.clearRect(0,0,w,h);
+  // background grid
+  ctx.fillStyle='rgba(255,255,255,0.02)'; ctx.fillRect(0,0,w,h);
+  if(candles.length===0) return;
+  const max = Math.max(...candles.map(c=>c.h));
+  const min = Math.min(...candles.map(c=>c.l));
+  const range = max - min || 1;
+  const pad = 8;
+  const cw = (w - 2*pad) / candles.length;
+  candles.forEach((c,i)=>{
+    const x = pad + i * cw + cw*0.1;
+    const openY = pad + (1 - (c.o - min)/range) * (h - 2*pad);
+    const closeY = pad + (1 - (c.c - min)/range) * (h - 2*pad);
+    const highY = pad + (1 - (c.h - min)/range) * (h - 2*pad);
+    const lowY = pad + (1 - (c.l - min)/range) * (h - 2*pad);
+    const color = c.c >= c.o ? '#39c16a' : '#ff4d4f';
+    // wick
+    ctx.fillStyle = color; ctx.fillRect(x + cw*0.4, highY, cw*0.2, Math.max(1, lowY-highY));
+    // body
+    const by = Math.min(openY, closeY); const bh = Math.max(1, Math.abs(closeY-openY));
+    ctx.fillStyle = color; ctx.fillRect(x, by, cw*0.8, bh);
+  });
+}
+
+// animate
+setInterval(()=>{randomWalk(); draw(); updatePriceTag();}, 1000);
+
+function updatePriceTag(){
+  document.getElementById('priceTag').innerText = Number(lastPrice).toLocaleString('pt-BR',{minimumFractionDigits:2});
+  document.getElementById('timeTag').innerText = new Date().toLocaleTimeString();
+}
+
+// Tickers (simulated for top cryptos)
+const tickers = [
+  {sym:'BTC',price:60000},
+  {sym:'ETH',price:3800},
+  {sym:'XRP',price:0.75},
+  {sym:'LTC',price:85}
+];
+function updateTickers(){
+  // simple randomize
+  tickers.forEach(t=>{t.price *= 1 + (Math.random()*0.002 - 0.001);});
+  const el = document.getElementById('tickers'); el.innerHTML='';
+  tickers.forEach(t=>{
+    const div = document.createElement('div');div.className='ticker';
+    const change = (Math.random()*2-1).toFixed(2);
+    const positive = Math.random()>0.5;
+    div.innerHTML = `<div style="font-weight:700">${t.sym}</div><div style="color:var(--muted);font-size:13px">R$ ${Number(t.price).toLocaleString('pt-BR',{minimumFractionDigits:2})} <span style="color:${positive? 'var(--green)':'var(--red)'}">${positive?'+':'-'}${Math.abs(change)}%</span></div>`;
+    el.appendChild(div);
+  });
+}
+setInterval(updateTickers,3000); updateTickers();
+
+// Trades simulation
+function loadTrades(){
+  return JSON.parse(localStorage.getItem(LS_TRADES)||'[]');
+}
+function saveTrades(arr){localStorage.setItem(LS_TRADES,JSON.stringify(arr));renderTrades();}
+function renderTrades(){
+  const tbody = document.querySelector('#tradesTable tbody'); tbody.innerHTML='';
+  const rows = loadTrades();
+  rows.forEach(r=>{
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${r.pair}</td><td>${r.type.toUpperCase()}</td><td>R$ ${Number(r.stake).toFixed(2)}</td><td>${r.result}</td><td>${new Date(r.time).toLocaleTimeString()}</td>`;
+    tbody.appendChild(tr);
+  });
+}
+renderTrades();
+
+function placeTrade(side){
+  const stake = Number(document.getElementById('stake').value);
+  const expiry = Number(document.getElementById('expiry').value)*1000;
+  const asset = document.getElementById('assetSelect').value;
+  if(!stake || stake<=0) return alert('Informe um valor de investimento válido');
+  let saldo = Number(localStorage.getItem(LS_SALDO)||0);
+  if(stake>saldo) return alert('Saldo insuficiente (simulado)');
+  // lock stake
+  saldo -= stake; localStorage.setItem(LS_SALDO, saldo.toFixed(2)); document.getElementById('saldo').innerText = saldo.toFixed(2);
+  const entryPrice = lastPrice;
+  const pairLabel = asset+'/USDT';
+  const trade = {pair:pairLabel,type:side,stake:stake,entry:entryPrice,time:Date.now(),expiry:Date.now()+expiry,result:'Pendente'};
+  const trades = loadTrades(); trades.unshift(trade); saveTrades(trades);
+  // resolve after expiry (simulate payout: 80% of stake on win)
+  setTimeout(()=>{
+    const exitPrice = lastPrice;
+    const win = (side==='call' && exitPrice>entryPrice) || (side==='put' && exitPrice<entryPrice);
+    let resultText='Perdeu';
+    if(win){
+      const payout = stake * 1.8; // retorna stake + 80% profit
+      saldo += payout; resultText = `Ganhou R$ ${ (payout-stake).toFixed(2) }`;
+    }
+    localStorage.setItem(LS_SALDO, saldo.toFixed(2)); document.getElementById('saldo').innerText = saldo.toFixed(2);
+    // update trade
+    const arr = loadTrades(); const t = arr.find(x=>x.time===trade.time); if(t){ t.result = resultText; t.exit = exitPrice; t.resolvedAt = Date.now(); localStorage.setItem(LS_TRADES, JSON.stringify(arr)); renderTrades(); }
+    alert('Trade resolvido: '+resultText+' (simulado)');
+  }, expiry);
+}
+
+// Profile
+function saveProfile(){
+  const profile = {name:document.getElementById('name').value, email:document.getElementById('email').value, phone:document.getElementById('phone').value};
+  localStorage.setItem(LS_PROFILE, JSON.stringify(profile)); alert('Perfil salvo localmente (simulado)');
+}
+function loadProfile(){
+  const p = JSON.parse(localStorage.getItem(LS_PROFILE)||'null'); if(!p) return alert('Nenhum perfil salvo');
+  document.getElementById('name').value = p.name||''; document.getElementById('email').value = p.email||''; document.getElementById('phone').value = p.phone||'';
+}
+
+// Contact
+function sendMsg(){ const m = document.getElementById('msg').value.trim(); if(!m) return alert('Escreva uma mensagem'); alert('Mensagem enviada (simulada): '+m); document.getElementById('msg').value=''; }
+
+// Market news (simulated)
+const sampleNews = [
+  'Mercado acompanha alta do Bitcoin após relatório positivo sobre adoção institucional.',
+  'Ethereum prepara atualização de rede; traders observam volatilidade.',
+  'Ações de tecnologia lideram quedas na bolsa americana hoje.',
+  'Fluxo de capital em criptos segue aquecido na última semana.'
+];
+function renderNews(){ const el = document.getElementById('marketNews'); el.innerHTML = sampleNews.map(n=>`<div style="margin-bottom:8px">• ${n}</div>`).join(''); }
+renderNews();
+
+// init
+document.getElementById('year').innerText = new Date().getFullYear(); document.getElementById('saldo').innerText = Number(localStorage.getItem(LS_SALDO)).toFixed(2);
+renderTrades(); updatePriceTag();
+
+</script>
+</body>
+</html>
